@@ -1,0 +1,55 @@
+#!/usr/bin/env python3
+"""Registers the snapshot hook of this folder as a UserPromptSubmit hook of Claude Code and Codex.
+
+Usage: install [--uninstall]
+
+It replaces each earlier registration of a rule-debug or rule-debugger snapshot hook, and keeps
+a copy of each changed file next to it, with the suffix .bak-rule-debugger.
+"""
+import json
+import os
+import re
+import shutil
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+TARGETS = {
+    "claude": Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude") / "settings.json",
+    "codex": Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex") / "hooks.json",
+}
+OURS = re.compile(r"/rule-debug(ger)?/snapshot (claude|codex)$")
+
+
+def update(harness, path, remove):
+    if not path.parent.exists():
+        return f"{harness}: skipped, {path.parent} does not exist"
+    data = json.loads(path.read_text()) if path.exists() else {}
+    hooks = data.setdefault("hooks", {})
+    groups = []
+    for group in hooks.get("UserPromptSubmit", []):
+        kept = [hook for hook in group.get("hooks", []) if not OURS.search(hook.get("command", ""))]
+        if kept:
+            groups.append({**group, "hooks": kept})
+    if not remove:
+        groups.append({"hooks": [{"type": "command", "command": f"{HERE / 'snapshot'} {harness}"}]})
+    if groups:
+        hooks["UserPromptSubmit"] = groups
+    else:
+        hooks.pop("UserPromptSubmit", None)
+    if path.exists():
+        shutil.copy2(path, path.with_name(path.name + ".bak-rule-debugger"))
+    path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n")
+    return f"{harness}: {'removed from' if remove else 'registered in'} {path}"
+
+
+def main():
+    remove = "--uninstall" in sys.argv[1:]
+    for harness, path in TARGETS.items():
+        print(update(harness, path, remove))
+    if not remove:
+        print("codex: run /hooks in codex once and trust the hook; until then codex takes no snapshot")
+
+
+if __name__ == "__main__":
+    main()
