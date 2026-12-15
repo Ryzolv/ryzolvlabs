@@ -29,6 +29,6 @@ Then follow the README of the tool you want.
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+Apache License 2.0, which includes a patent license from every contributor. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
 
 Built and maintained by Ryzolv.

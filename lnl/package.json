@@ -9,5 +9,5 @@
     "build": "bun build src/cli.js --target node --format esm --minify --outfile skills/lnl/lnl.mjs"
   },
   "engines": { "node": ">=20" },
-  "license": "MIT"
+  "license": "Apache-2.0"
 }
